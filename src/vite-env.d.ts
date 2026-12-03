@@ -18,7 +18,14 @@ interface Window {
   __GARFISH__?: boolean;
 }
 
+interface AppBuildVersion {
+  name: string;
+  buildId: string;
+  buildTime: string;
+}
+
 declare const __GARFISH_EXPORTS__: {
+  appBuildVersion?: AppBuildVersion;
   registerProvider?: (provider: typeof import('./main').provider) => void;
   provider?: typeof import('./main').provider;
 };

@@ -23,6 +23,33 @@ afterAll(() => {
 });
 
 describe('真实 bridge 的挂载和销毁', () => {
+  it('每次挂载使用本次主应用的回调，上报异常不影响渲染，旧协议跳过上报', async () => {
+    const version = { name: 'test', buildId: 'abc', buildTime: '2026-01-01T00:00:00Z' };
+    vi.stubGlobal('__GARFISH_EXPORTS__', { appBuildVersion: version });
+    const dom = document.createElement('section');
+    dom.innerHTML = '<div id="root"></div>';
+    document.body.append(dom);
+    const info: PropsInfo = { appName: 'test', basename: '/', dom, props: {}, appRenderInfo: {} };
+    try {
+      for (const protocolVersion of [1, 1, 2]) {
+        const register = vi.fn(() => {
+          throw new Error('上报异常');
+        });
+        const lifecycle = await provider(info, { hostVersion: { protocolVersion, register } });
+        await act(async () => {
+          lifecycle.render(info);
+          lifecycle.render(info);
+        });
+        expect(dom.textContent).toContain('测试页面');
+        expect(register.mock.calls).toEqual(protocolVersion === 1 ? [[version]] : []);
+        await act(async () => lifecycle.destroy(info));
+      }
+    } finally {
+      vi.unstubAllGlobals();
+      dom.remove();
+    }
+  });
+
   it('释放 React root、Router 监听和会话，并允许再次挂载', async () => {
     const add = vi.spyOn(window, 'addEventListener');
     const remove = vi.spyOn(window, 'removeEventListener');

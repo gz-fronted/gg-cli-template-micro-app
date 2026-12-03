@@ -30,6 +30,10 @@ interface FrameworkProps {
 }
 
 interface GarfishCustomProps {
+  hostVersion?: {
+    protocolVersion: number;
+    register?: (version: AppBuildVersion) => void;
+  };
   globalState?: Partial<Pick<GlobalState, 'user' | 'token'>> & {
     themeMode?: unknown;
     basename?: string;
@@ -76,7 +80,9 @@ const createSession = (basename: string) => {
 // 页面包每次执行拥有独立 Store、请求配置和 bridge；共享运行时不包含这些模块。
 export const provider = async (appInfo: PropsInfo, customProps: GarfishCustomProps = {}) => {
   resetGlobalState();
-  const { globalState, themeMode } = customProps;
+  const { globalState, themeMode, hostVersion } = customProps;
+  const runningVersion =
+    typeof __GARFISH_EXPORTS__ === 'object' ? __GARFISH_EXPORTS__?.appBuildVersion : undefined;
   useGlobalStore.getState().setGlobalState({
     user: globalState?.user ?? null,
     token: globalState?.token ?? null,
@@ -113,6 +119,17 @@ export const provider = async (appInfo: PropsInfo, customProps: GarfishCustomPro
       // 会话已在挂载前写入 Store。不要把用户、Token 和 hostLoad 闭包再放进 Fiber props。
       bridgeLifecycle?.render({ ...info, props: {} });
       rendered = true;
+      if (
+        runningVersion &&
+        hostVersion?.protocolVersion === 1 &&
+        typeof hostVersion.register === 'function'
+      ) {
+        try {
+          hostVersion.register(runningVersion);
+        } catch {
+          // 版本上报失败时，业务页面仍然可以使用。
+        }
+      }
     },
     destroy: async (info: PropsInfo) => {
       if (!session) return;
