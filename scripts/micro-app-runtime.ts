@@ -47,15 +47,9 @@ export const isSharedDependency = (id: string): boolean => {
 export const microAppRuntime = (options: MicroAppRuntimeOptions = {}): Plugin => {
   let config: ResolvedConfig;
   let entryObserved = false;
-  const dependencies = new Map<string, string>();
-  const dependencyName = (id: string): string => {
-    let name = dependencies.get(id);
-    if (!name) {
-      name = `dep${dependencies.size}`;
-      dependencies.set(id, name);
-    }
-    return name;
-  };
+  const dependencies = new Set<string>();
+  // 并行解析顺序可能变化，使用包名生成唯一标识，避免相同资源重打产生新版本。
+  const dependencyName = (id: string): string => `dep_${Buffer.from(id).toString('hex')}`;
 
   return {
     name: 'micro-app-runtime',
@@ -74,7 +68,7 @@ export const microAppRuntime = (options: MicroAppRuntimeOptions = {}): Plugin =>
         rolldownOptions: {
           external: (id) => {
             if (!isSharedDependency(id)) return false;
-            dependencyName(id);
+            dependencies.add(id);
             return true;
           },
           output: {
@@ -99,7 +93,7 @@ export const microAppRuntime = (options: MicroAppRuntimeOptions = {}): Plugin =>
         (item): item is Rollup.OutputChunk => item.type === 'chunk' && item.isEntry,
       );
       if (!page) this.error('缺少页面入口产物');
-      const entries = [...dependencies];
+      const entries = [...dependencies].sort().map((id) => [id, dependencyName(id)] as const);
       const fetchEntry = createRequire(path.resolve(config.root, 'package.json')).resolve(
         '@gz-fronted/gz-pc/fetch',
       );
@@ -227,7 +221,8 @@ export const microAppRuntime = (options: MicroAppRuntimeOptions = {}): Plugin =>
             runtime: runtime.fileName,
             runtimeChunks: output.output
               .filter((item) => item.type === 'chunk')
-              .map((item) => item.fileName),
+              .map((item) => item.fileName)
+              .sort(),
             dependencies: entries.map(([id]) => id),
             lifecycle: 'fresh-page-per-load',
           },

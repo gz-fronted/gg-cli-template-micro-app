@@ -3,6 +3,8 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { name as appName } from './package.json' with { type: 'json' };
+import { appVersionReporting } from './scripts/app-version-reporting.ts';
 import { microAppRuntime } from './scripts/micro-app-runtime.ts';
 // import garfishPlugin from 'vite-plugin-garfish-mf';
 // import cdn from 'vite-plugin-cdn-import'
@@ -71,6 +73,7 @@ export default defineConfig(({ mode }) => {
           }
         },
       }),
+      appVersionReporting(appName),
       process.env.ANALYZE === 'true' &&
         visualizer({
           open: true,

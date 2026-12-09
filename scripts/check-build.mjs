@@ -1,11 +1,31 @@
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'path';
+import { runInNewContext } from 'node:vm';
 
 const root = path.resolve(process.argv[2] || 'dist');
 const manifest = JSON.parse(await readFile(path.join(root, 'micro-app-runtime.json'), 'utf8'));
 const html = await readFile(path.join(root, 'index.html'), 'utf8');
 const page = await readFile(path.join(root, manifest.page), 'utf8');
+const version = JSON.parse(await readFile(path.join(root, 'version.json'), 'utf8'));
+const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+assert.equal(version.name, packageJson.name);
+assert.match(version.buildId, /^[a-f0-9]{64}$/);
+assert.equal(new Date(version.buildTime).toISOString(), version.buildTime);
+const versionScript = html.match(/<script src="[^"]*?(assets\/version-[a-f0-9]+\.js)"><\/script>/);
+assert.ok(
+  versionScript && versionScript.index < html.indexOf(manifest.page),
+  '版本脚本必须在页面入口之前加载',
+);
+const exports = {};
+runInNewContext(await readFile(path.join(root, versionScript[1]), 'utf8'), {
+  __GARFISH_EXPORTS__: exports,
+});
+assert.deepEqual(
+  JSON.parse(JSON.stringify(exports.appBuildVersion)),
+  version,
+  'JS 上报版本与 version.json 必须一致',
+);
 assert.ok(html.includes(manifest.page));
 assert.ok(!/<script[^>]*type=["']module/.test(html), '页面入口必须是经典脚本');
 assert.ok(
