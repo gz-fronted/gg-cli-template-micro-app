@@ -29,6 +29,34 @@ interface MicroAppRuntimeOptions {
 
 export const normalizeModuleId = (id: string): string => id.replaceAll('\\', '/').split('?')[0];
 
+const UNWRAP_SHARED_DEP_SHIM = `var __unwrapSharedDep = function (mod) {
+  if (!mod || (typeof mod !== 'object' && typeof mod !== 'function')) return mod;
+  if (!Object.prototype.hasOwnProperty.call(mod, 'default')) return mod;
+  var def = mod.default;
+  if (!def || (typeof def !== 'object' && typeof def !== 'function')) return mod;
+  var extraKeys = Object.keys(mod).filter(function (k) {
+    return k !== 'default' && k !== '__esModule' && !(k in def);
+  });
+  if (extraKeys.length === 0) return def;
+  var extraKeySet = new Set(extraKeys);
+  return new Proxy(def, {
+    get: function (target, prop, receiver) {
+      return prop in target ? Reflect.get(target, prop, receiver) : mod[prop];
+    },
+    has: function (target, prop) {
+      return prop in target || extraKeySet.has(prop);
+    },
+    ownKeys: function (target) {
+      return Array.from(new Set(Reflect.ownKeys(target).concat(extraKeys)));
+    },
+    getOwnPropertyDescriptor: function (target, prop) {
+      if (prop in target) return Reflect.getOwnPropertyDescriptor(target, prop);
+      if (extraKeySet.has(prop)) return { configurable: true, enumerable: true, value: mod[prop] };
+      return undefined;
+    }
+  });
+};`;
+
 export const isSharedDependency = (id: string): boolean => {
   if (/\.(css|less)(?:\?|$)/.test(id)) return false;
   if (
@@ -168,6 +196,9 @@ export const microAppRuntime = (options: MicroAppRuntimeOptions = {}): Plugin =>
         path.posix.dirname(page.fileName),
         runtime.fileName,
       );
+      const sharedRequireMap = entries
+        .map(([source, name]) => `${JSON.stringify(source)}: __microAppDependencies.${name}`)
+        .join(', ');
       // provider 必须同步注册；Garfish 等待其异步结果，而不是等待模块自行注册。
       page.code =
         `(function () {\n` +
@@ -177,7 +208,15 @@ export const microAppRuntime = (options: MicroAppRuntimeOptions = {}): Plugin =>
         ` if (__GARFISH_EXPORTS__.registerProvider) __GARFISH_EXPORTS__.registerProvider(provider);\n` +
         ` else __GARFISH_EXPORTS__.provider = provider;\n}\n` +
         `var runtimeUrl = new URL(${JSON.stringify(runtimeRelative)}, document.currentScript && document.currentScript.src || new URL(${JSON.stringify(url(page.fileName))}, document.baseURI).href).href;\n` +
-        `ready = import(runtimeUrl).then(function (__microAppDependencies) {\n` +
+        `${UNWRAP_SHARED_DEP_SHIM}\n` +
+        `ready = import(runtimeUrl).then(function (__rawDependencies) {\n` +
+        `var __microAppDependencies = {};\n` +
+        `Object.keys(__rawDependencies).forEach(function (k) { __microAppDependencies[k] = __unwrapSharedDep(__rawDependencies[k]); });\n` +
+        `var __sharedRequireMap = { ${sharedRequireMap} };\n` +
+        `var require = function (id) {\n` +
+        `  if (Object.prototype.hasOwnProperty.call(__sharedRequireMap, id)) return __sharedRequireMap[id];\n` +
+        `  throw new Error('Unsupported shared require: ' + id);\n` +
+        `};\n` +
         page.code +
         `\nreturn MicroAppPage.provider;\n});\n` +
         `ready.catch(function () {});\n})();\n`;
