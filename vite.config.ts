@@ -4,7 +4,7 @@ import babel from '@rolldown/plugin-babel';
 import path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { appVersionReporting } from './scripts/app-version-reporting.ts';
-import { microAppRuntime, resolveAppBase } from './scripts/micro-app-runtime.ts';
+import { microAppRuntime } from './scripts/micro-app-runtime.ts';
 // import garfishPlugin from 'vite-plugin-garfish-mf';
 // import cdn from 'vite-plugin-cdn-import'
 
@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd());
 
   return {
-    base: resolveAppBase(env.VITE_BASENAME_PATH),
+    base: env.VITE_BASENAME_PATH,
     server: {
       port: 3001,
       cors: true,

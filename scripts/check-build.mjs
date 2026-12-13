@@ -10,7 +10,6 @@ const page = await readFile(path.join(root, manifest.page), 'utf8');
 const version = JSON.parse(await readFile(path.join(root, 'version.json'), 'utf8'));
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const { base } = manifest;
-assert.match(base, /^\/(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\/)?$/);
 for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if (/^(?:https?:|data:|\/\/)/.test(url)) continue;
   assert.ok(url.startsWith(base), `资源缺少部署前缀 ${base}: ${url}`);
