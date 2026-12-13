@@ -27,6 +27,13 @@ interface MicroAppRuntimeOptions {
   sharedChunks?: (id: string) => string | undefined;
 }
 
+export function resolveAppBase(base: string | undefined): string {
+  // 直接运行模板仓库时，CLI 尚未替换项目名。
+  if (base?.startsWith('/{{') && base.endsWith('}}/')) return '/micro-app/';
+  if (base === '/' || (base && /^\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\/$/.test(base))) return base;
+  throw new Error('VITE_BASENAME_PATH 应为 / 或带首尾斜杠的项目目录，例如 /oms-web/');
+}
+
 export const normalizeModuleId = (id: string): string => id.replaceAll('\\', '/').split('?')[0];
 
 const UNWRAP_SHARED_DEP_SHIM = `var __unwrapSharedDep = function (mod) {
@@ -258,6 +265,7 @@ export const microAppRuntime = (options: MicroAppRuntimeOptions = {}): Plugin =>
         source: JSON.stringify(
           {
             schemaVersion: 1,
+            base: config.base,
             page: page.fileName,
             runtime: runtime.fileName,
             runtimeChunks: output.output

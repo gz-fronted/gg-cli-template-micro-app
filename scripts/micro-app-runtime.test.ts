@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { isSharedDependency, microAppRuntime, normalizeModuleId } from './micro-app-runtime';
+import {
+  isSharedDependency,
+  microAppRuntime,
+  normalizeModuleId,
+  resolveAppBase,
+} from './micro-app-runtime';
+
+describe('环境部署路径', () => {
+  it.each(['/', '/oms-web/', '/portal_v2.1/'])('使用配置的路径 %s', (base) => {
+    expect(resolveAppBase(base)).toBe(base);
+  });
+
+  it.each([undefined, '', 'oms-web', '/oms-web', '//host/', '/../', '/a/b/'])(
+    '拒绝缺失或不符合单层目录约定的路径 %s',
+    (base) => {
+      expect(() => resolveAppBase(base)).toThrow('VITE_BASENAME_PATH');
+    },
+  );
+});
 
 describe('共享依赖边界', () => {
   it.each([

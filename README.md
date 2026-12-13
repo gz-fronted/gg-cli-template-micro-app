@@ -122,21 +122,23 @@ Husky 会在提交过程中执行：
 
 公共默认值位于 `.env`，各环境文件只覆盖存在差异的值。
 
-| 变量                | 用途                              |
-| ------------------- | --------------------------------- |
-| `VITE_ENV`          | 当前业务环境标识                  |
-| `VITE_APP_TITLE`    | 应用标题                          |
-| `VITE_API_BASE_URL` | 后端 API 基础地址或代理前缀       |
-| `VITE_USE_MOCK`     | 严格等于 `true` 时启用声明式 Mock |
+| 变量                 | 用途                              |
+| -------------------- | --------------------------------- |
+| `VITE_ENV`           | 当前业务环境标识                  |
+| `VITE_APP_TITLE`     | 应用标题                          |
+| `VITE_BASENAME_PATH` | 资源和独立路由的基础路径          |
+| `VITE_API_BASE_URL`  | 后端 API 基础地址或代理前缀       |
+| `VITE_USE_MOCK`      | 严格等于 `true` 时启用声明式 Mock |
 
 环境文件：
 
-| 文件               | 对应命令                                                    |
-| ------------------ | ----------------------------------------------------------- |
-| `.env.development` | `npm run dev`                                               |
-| `.env.mock`        | `npm run mock` / `npm run mock:host` / `npm run build:mock` |
-| `.env.test`        | `npm run build:test`                                        |
-| `.env.production`  | `npm run build:prod`                                        |
+| 文件               | 对应命令                             |
+| ------------------ | ------------------------------------ |
+| `.env.development` | `npm run dev`                        |
+| `.env.mock`        | `npm run mock` / `npm run mock:host` |
+| `.env.mock-build`  | `npm run build:mock`                 |
+| `.env.test`        | `npm run build:test`                 |
+| `.env.production`  | `npm run build:prod`                 |
 
 示例：
 
@@ -146,8 +148,11 @@ VITE_API_BASE_URL=/api
 
 ### 统一端口部署
 
-CLI 将项目名写入 `package.json` 的 `name`。本地开发和 Mock 服务仍从 `http://localhost:3001/`
-启动。所有构建及预览使用 `/{{ projectName }}/`，无需申请部署端口或配置 `VITE_API_SERVER`。
+Vite 使用当前环境文件的 `VITE_BASENAME_PATH`。本地开发和 Mock 使用 `/`，访问
+`http://localhost:3001/`。CLI 在测试、生产和 Mock 构建环境中写入 `/{{ projectName }}/`。
+如需更换部署目录，修改相应环境变量并保留首尾斜杠。版本检测仍使用 `package.json.name`。
+预览默认读取生产配置。其他环境可执行 `npm run preview -- --mode test` 或
+`npm run preview -- --mode mock-build`，确保与实际构建一致。
 
 1. 执行 `npm run build` 和 `node scripts/check-build.mjs`，将 `dist/` 的内容整体部署到
    `new/{{ projectName }}/`，包括 `version.json`。深链回退到 `/{{ projectName }}/index.html`。

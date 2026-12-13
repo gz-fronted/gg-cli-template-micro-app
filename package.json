@@ -8,7 +8,7 @@
     "dev:host": "cross-env VITE_FRAMEWORK=true vite --mode development",
     "mock": "vite --mode mock",
     "mock:host": "cross-env VITE_FRAMEWORK=true vite --mode mock",
-    "build:mock": "tsc -b && vite build --mode mock",
+    "build:mock": "tsc -b && vite build --mode mock-build",
     "build:test": "tsc -b && vite build --mode test",
     "build:prod": "tsc -b && vite build --mode production",
     "build": "npm run build:prod",
