@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import path from 'path';
@@ -10,12 +10,15 @@ import { microAppRuntime } from './scripts/micro-app-runtime.ts';
 // import cdn from 'vite-plugin-cdn-import'
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
-  const cwd = process.cwd();
-  const env = loadEnv(mode, cwd, '');
+export default defineConfig(({ command, isPreview }) => {
+  const deployed = command === 'build' || isPreview;
+  if (deployed && !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(appName)) {
+    throw new Error('package.json 的 name 必须是单层部署目录名，例如 oms-web');
+  }
 
   return {
-    base: env.VITE_API_SERVER,
+    // 本地开发沿用根路径。构建和预览均使用 CLI 写入的项目名。
+    base: deployed ? `/${appName}/` : '/',
     server: {
       port: 3001,
       cors: true,

@@ -21,6 +21,29 @@ npm i -g gz-cli-front
 - 调整 CLI 命令、模板选择、文件复制、变量替换或发布流程时，修改 gz-cli-front 仓库。
 - 不在模板中复制 CLI 实现，也不根据模板现状推断尚未确认的 CLI 参数或行为。
 
+## 统一端口与路径前缀
+
+- 主应用部署在 `/`。子应用以 CLI 写入的 `package.json.name` 作为单层目录名，例如
+  `oms-web` 对应 `/oms-web/`。目录名须唯一，避开主应用路由、静态目录及网关路径。
+  本地开发服务保留原端口和根路径。测试、生产、Mock 构建和预览均使用项目前缀。
+- 资源交给 Vite 处理。JS 引用 public 文件时用 `import.meta.env.BASE_URL`，
+  HTML 用 `%BASE_URL%`，CSS 使用相对引用。自定义构建插件也要保留前缀。
+  禁止写死旧端口或站点根目录下的子应用资源。
+- 独立运行和 iframe 用部署前缀作为路由 basename。Garfish 挂载优先读取
+  `globalState.basename`，再回退到 `appInfo.basename` 和 `/`。主应用内部的
+  `/subapp/...` 等路径不参与资源拼接。应用内跳转使用 Router，避免整页跳到站点根目录。
+- 菜单 `appHost` 只填应用基址，如 `https://portal.example.com/oms-web/`，页面
+  `path` 单独填 `/order/list`。iframe 拼接后应为 `/oms-web/order/list`，保留参数和
+  hash。登录回跳保留所属应用路径，不修改父窗口地址。接口沿用网关，不追加项目名。
+- localStorage、sessionStorage 的私有键以项目名区分。退出只移除本应用的数据，禁止
+  `clear()`。Garfish 登录态继续由主应用传入。
+- 将 `dist/` 内容放入 `new/oms-web/`。Nginx 将 `/oms-web` 补齐尾斜杠，
+  在 `location ^~ /oms-web/` 下设置 root 到 `new`，深链使用
+  `try_files $uri $uri/ /oms-web/index.html;`。主应用内部路由仍回退到主应用入口。
+- 构建后执行 `node scripts/check-build.mjs`。联调检查独立访问、深链刷新、菜单嵌入、
+  切换标签、登录退出和过期跳转。核对 JS、CSS、图标、字体与 `/oms-web/version.json`
+  的路径和响应类型，排除返回 HTML 的假成功。主应用自己的版本文件仍在 `/version.json`。
+
 ## 模板调整验证
 
 修改脚手架模板后，至少核对：

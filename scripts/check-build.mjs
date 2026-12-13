@@ -9,6 +9,12 @@ const html = await readFile(path.join(root, 'index.html'), 'utf8');
 const page = await readFile(path.join(root, manifest.page), 'utf8');
 const version = JSON.parse(await readFile(path.join(root, 'version.json'), 'utf8'));
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+const base = `/${packageJson.name}/`;
+for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+  if (/^(?:https?:|data:|\/\/)/.test(url)) continue;
+  assert.ok(url.startsWith(base), `资源缺少项目名前缀 ${base}: ${url}`);
+  await stat(path.join(root, url.slice(base.length).split(/[?#]/)[0]));
+}
 assert.equal(version.name, packageJson.name);
 assert.match(version.buildId, /^[a-f0-9]{64}$/);
 assert.equal(new Date(version.buildTime).toISOString(), version.buildTime);
@@ -26,7 +32,7 @@ assert.deepEqual(
   version,
   'JS 上报版本与 version.json 必须一致',
 );
-assert.ok(html.includes(manifest.page));
+assert.ok(html.includes(`src="${base}${manifest.page}"`));
 assert.ok(!/<script[^>]*type=["']module/.test(html), '页面入口必须是经典脚本');
 assert.ok(
   page.indexOf('registerProvider(provider)') < page.indexOf('ready = import(runtimeUrl)'),
@@ -62,7 +68,6 @@ assert.match(manifest.page, /^assets\/js\/page-[a-f\d]+\.js$/, '页面入口应�
 for (const match of html.matchAll(/href="([^"]+\.css)"/g)) {
   const filename = new URL(match[1], 'http://local/').pathname;
   assert.match(filename, /\/assets\/css\/[^/]+\.css$/, 'CSS 产物应保持分类目录');
-  await stat(path.join(root, filename));
 }
 console.log(
   JSON.stringify({
