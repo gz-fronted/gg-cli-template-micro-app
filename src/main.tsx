@@ -159,9 +159,11 @@ function registerProvider(): void {
 registerProvider();
 
 const bootstrapStandalone = async (): Promise<void> => {
-  useGlobalStore.getState().setGlobalState({ token: window.localStorage.getItem('token') });
+  useGlobalStore.getState().setGlobalState({
+    token: window.localStorage.getItem('{{ projectName }}.token'),
+  });
   useGlobalStore.getState().setThemeMode(readStoredThemeMode());
-  const session = createSession('/');
+  const session = createSession(import.meta.env.BASE_URL);
   let root: Root | undefined;
   let resetStyle: HTMLStyleElement | undefined;
   try {

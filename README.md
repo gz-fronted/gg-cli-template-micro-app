@@ -122,13 +122,12 @@ Husky 会在提交过程中执行：
 
 公共默认值位于 `.env`，各环境文件只覆盖存在差异的值。
 
-| 变量                | 用途                                              |
-| ------------------- | ------------------------------------------------- |
-| `VITE_ENV`          | 当前业务环境标识                                  |
-| `VITE_APP_TITLE`    | 应用标题                                          |
-| `VITE_API_BASE_URL` | 后端 API 基础地址或代理前缀                       |
-| `VITE_API_SERVER`   | 当前前端项目部署到对应环境 Nginx 后的完整访问地址 |
-| `VITE_USE_MOCK`     | 严格等于 `true` 时启用声明式 Mock                 |
+| 变量                | 用途                              |
+| ------------------- | --------------------------------- |
+| `VITE_ENV`          | 当前业务环境标识                  |
+| `VITE_APP_TITLE`    | 应用标题                          |
+| `VITE_API_BASE_URL` | 后端 API 基础地址或代理前缀       |
+| `VITE_USE_MOCK`     | 严格等于 `true` 时启用声明式 Mock |
 
 环境文件：
 
@@ -145,17 +144,17 @@ Husky 会在提交过程中执行：
 VITE_API_BASE_URL=/api
 ```
 
-### VITE_API_SERVER
+### 统一端口部署
 
-`VITE_API_SERVER` 是当前前端应用的完整部署地址，不是后端 API 地址：
+CLI 将项目名写入 `package.json` 的 `name`。本地开发和 Mock 服务仍从 `http://localhost:3001/`
+启动。所有构建及预览使用 `/{{ projectName }}/`，无需申请部署端口或配置 `VITE_API_SERVER`。
 
-```dotenv
-# dev
-VITE_API_SERVER=http://172.16.31.163:8599
-```
-
-`8599` 是脚手架占位端口，项目分配正式端口后必须修改。该变量不得用作 gzFetch
-`baseURL` 或 Vite Proxy `target`。
+1. 执行 `npm run build` 和 `node scripts/check-build.mjs`，将 `dist/` 的内容整体部署到
+   `new/{{ projectName }}/`，包括 `version.json`。深链回退到 `/{{ projectName }}/index.html`。
+2. 主模板的 `VITE_MICRO_APP_REACT_ENTRY` 填 `/{{ projectName }}/`。使用平台菜单时，
+   `appHost` 填统一入口加项目目录，如 `https://portal.example.com/{{ projectName }}/`，
+   `path` 单独填页面路由。
+3. 验证独立访问、深链刷新和主应用菜单挂载。详见[部署规范](docs/agent-references/tooling.md#统一端口与路径前缀)。
 
 ### gzFetch 与 Mock
 
@@ -163,8 +162,8 @@ VITE_API_SERVER=http://172.16.31.163:8599
 - React 组件从 `@gz-fronted/gz-pc/hooks` 导入 `useRequest`。
 - 模板在启动阶段默认开启统一 401 处理，并在主题根节点内挂载
   `GzFetchFeedbackProvider`；业务页面不需要重复展示错误或挂载弹窗。
-- 401 确认后默认跳转 `/login`；SSO 或由主应用负责登录时，在
-  `src/bootstrap/configure-request.ts` 覆盖 `unauthorized.onUnauthorized` 或 `loginUrl`。
+- 401 确认后默认前往主应用的统一登录页 `/login`。子模板不含独立登录页。若项目自建登录页，
+  在 `src/bootstrap/configure-request.ts` 按部署前缀配置 `loginUrl` 或接入宿主的 `onUnauthorized`。
 - `npm run dev` 不加载 Mock；`npm run mock` 和 `npm run mock:host` 在应用渲染前启动 Worker。
 - Mock Key 使用 `/pathname.method`，默认 `status` 为 `200`、`mockTime` 为 `500`。
 - 未匹配 Mock 的请求放行到真实接口。
@@ -213,8 +212,9 @@ src/
 
 ### 独立运行
 
-当 `window.__GARFISH__` 不存在时，`src/main.tsx` 会直接创建 React Root，并使用 `/` 作为路由 basename。
-独立运行时会先将 localStorage 中的 Token 和 `{{ projectName }}.theme-mode` 初始化到 Zustand Store。
+当 `window.__GARFISH__` 不存在时，路由 basename 使用 `import.meta.env.BASE_URL`。
+独立运行从 localStorage 读取 `{{ projectName }}.token` 和 `{{ projectName }}.theme-mode`。
+接入独立登录时，写入和退出清理需使用同一组项目级键，不读取同源其他应用的通用 `token`。
 
 执行 `npm run dev:host` 或 `npm run mock:host` 时，会在同一个 Vite Server 和 React Root 中按需加载
 本地 Framework，为原有业务 Router 增加 Header、可收起 Sidebar 和主题入口。其中
@@ -227,13 +227,13 @@ provider 和 production build 不启用 Framework。Sidebar 直接从现有 rout
 写入 `document.documentElement`。主题切换器仅允许在本地 Vite 开发服务中展示，生产构建始终
 隐藏；开发环境满足以下任一条件时展示：
 
-- localStorage 中的 `showThemeSwitcher` 严格等于 `1`。
+- localStorage 中的 `{{ projectName }}.showThemeSwitcher` 严格等于 `1`。
 - 当前链接查询参数包含 `themeSwitcher=1`。
 
 本地启用后刷新页面：
 
 ```js
-localStorage.setItem('showThemeSwitcher', '1');
+localStorage.setItem('{{ projectName }}.showThemeSwitcher', '1');
 location.reload();
 ```
 

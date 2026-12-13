@@ -4,7 +4,7 @@ export type AppThemeMode = Extract<GZThemeMode, 'gold-dark' | 'gold-light'>;
 
 export const DEFAULT_THEME_MODE: AppThemeMode = 'gold-dark';
 export const THEME_STORAGE_KEY = '{{ projectName }}.theme-mode';
-export const THEME_SWITCHER_STORAGE_KEY = 'showThemeSwitcher';
+export const THEME_SWITCHER_STORAGE_KEY = '{{ projectName }}.showThemeSwitcher';
 export const THEME_SWITCHER_QUERY_KEY = 'themeSwitcher';
 
 export const THEME_MODE_OPTIONS: ReadonlyArray<{

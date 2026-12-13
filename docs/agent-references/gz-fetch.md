@@ -52,8 +52,7 @@ configureGzFetch({
 环境变量职责：
 
 - `VITE_API_BASE_URL`：后端 API 基础路径。
-- `VITE_API_SERVER`：当前前端应用部署地址，不得用作 gzFetch baseURL 或 Vite Proxy
-  target。
+- `import.meta.env.BASE_URL` 仅用于前端资源和独立路由。不得将项目名前缀拼到接口地址或代理目标。
 
 ## 请求调用
 

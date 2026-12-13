@@ -247,6 +247,8 @@ export const microAppRuntime = (options: MicroAppRuntimeOptions = {}): Plugin =>
         type: 'asset',
         fileName: 'index.html',
         source: html
+          // 这里直接生成 HTML，需同步处理 public 资源的 Vite 占位符。
+          .replaceAll('%BASE_URL%', config.base)
           .replace(scriptTag, `<script src="${url(page.fileName)}" defer></script>`)
           .replace('</head>', `${styles}\n</head>`),
       });
