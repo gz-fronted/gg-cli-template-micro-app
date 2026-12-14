@@ -258,6 +258,7 @@ export const microAppRuntime = (options: MicroAppRuntimeOptions = {}): Plugin =>
         source: JSON.stringify(
           {
             schemaVersion: 1,
+            base: config.base,
             page: page.fileName,
             runtime: runtime.fileName,
             runtimeChunks: output.output

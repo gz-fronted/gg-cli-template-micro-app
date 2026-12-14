@@ -3,12 +3,14 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Plugin, ResolvedConfig } from 'vite';
+import packageJson from '../package.json' with { type: 'json' };
 
 function sha256(content: string | Uint8Array): string {
   return createHash('sha256').update(content).digest('hex');
 }
 
-export function appVersionReporting(name: string): Plugin {
+export function appVersionReporting(): Plugin {
+  const { name } = packageJson;
   let config: ResolvedConfig;
   return {
     name: 'app-version-reporting',

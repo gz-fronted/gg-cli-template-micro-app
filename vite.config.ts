@@ -1,24 +1,19 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
-import { name as appName } from './package.json' with { type: 'json' };
 import { appVersionReporting } from './scripts/app-version-reporting.ts';
 import { microAppRuntime } from './scripts/micro-app-runtime.ts';
 // import garfishPlugin from 'vite-plugin-garfish-mf';
 // import cdn from 'vite-plugin-cdn-import'
 
 // https://vite.dev/config/
-export default defineConfig(({ command, isPreview }) => {
-  const deployed = command === 'build' || isPreview;
-  if (deployed && !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(appName)) {
-    throw new Error('package.json 的 name 必须是单层部署目录名，例如 oms-web');
-  }
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd());
 
   return {
-    // 本地开发沿用根路径。构建和预览均使用 CLI 写入的项目名。
-    base: deployed ? `/${appName}/` : '/',
+    base: env.VITE_BASENAME_PATH,
     server: {
       port: 3001,
       cors: true,
@@ -76,7 +71,7 @@ export default defineConfig(({ command, isPreview }) => {
           }
         },
       }),
-      appVersionReporting(appName),
+      appVersionReporting(),
       process.env.ANALYZE === 'true' &&
         visualizer({
           open: true,

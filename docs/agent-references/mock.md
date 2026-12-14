@@ -9,10 +9,11 @@ HttpResponse。底层实现见 `mock-runtime.md`，普通业务 Mock 任务不�
 | -------------------- | ----------- | ------ |
 | `npm run dev`        | development | 不启用 |
 | `npm run mock`       | mock        | 启用   |
-| `npm run build:mock` | mock        | 启用   |
+| `npm run build:mock` | mock-build  | 启用   |
 | `npm run build:prod` | production  | 不启用 |
 
-`.env.mock` 使用：
+本地 `.env.mock` 使用根路径，部署用的 `.env.mock-build` 使用项目路径。两者都启用 Mock，
+接口基础路径可沿用 `.env` 的默认值。
 
 ```env
 VITE_API_BASE_URL=/api

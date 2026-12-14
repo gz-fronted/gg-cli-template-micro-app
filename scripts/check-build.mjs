@@ -9,10 +9,10 @@ const html = await readFile(path.join(root, 'index.html'), 'utf8');
 const page = await readFile(path.join(root, manifest.page), 'utf8');
 const version = JSON.parse(await readFile(path.join(root, 'version.json'), 'utf8'));
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-const base = `/${packageJson.name}/`;
+const { base } = manifest;
 for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   if (/^(?:https?:|data:|\/\/)/.test(url)) continue;
-  assert.ok(url.startsWith(base), `资源缺少项目名前缀 ${base}: ${url}`);
+  assert.ok(url.startsWith(base), `资源缺少部署前缀 ${base}: ${url}`);
   await stat(path.join(root, url.slice(base.length).split(/[?#]/)[0]));
 }
 assert.equal(version.name, packageJson.name);
@@ -72,6 +72,7 @@ for (const match of html.matchAll(/href="([^"]+\.css)"/g)) {
 console.log(
   JSON.stringify({
     result: 'passed',
+    base,
     page: manifest.page,
     runtime: manifest.runtime,
     dependencies: manifest.dependencies,

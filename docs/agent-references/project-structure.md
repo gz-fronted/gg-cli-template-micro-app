@@ -5,6 +5,7 @@
 ```text
 ├── .env.development
 ├── .env.mock
+├── .env.mock-build
 ├── .env.test
 ├── .env.production
 ├── .commitlintrc

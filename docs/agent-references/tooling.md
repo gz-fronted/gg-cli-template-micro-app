@@ -23,9 +23,10 @@ npm i -g gz-cli-front
 
 ## 统一端口与路径前缀
 
-- 主应用部署在 `/`。子应用以 CLI 写入的 `package.json.name` 作为单层目录名，例如
-  `oms-web` 对应 `/oms-web/`。目录名须唯一，避开主应用路由、静态目录及网关路径。
-  本地开发服务保留原端口和根路径。测试、生产、Mock 构建和预览均使用项目前缀。
+- 主应用部署在 `/`。子应用的资源路径由各环境文件中的 `VITE_BASENAME_PATH` 控制。
+  开发和本地 Mock 使用 `/`。CLI 将项目名写入测试、生产和 Mock 构建的环境文件，
+  如 `oms-web` 对应 `/oms-web/`。目录名须唯一，避开主应用路由、静态目录及网关路径。
+  调整部署目录时同步修改对应环境文件、宿主入口和 Nginx，保持 `package.json.name` 作为版本标识。
 - 资源交给 Vite 处理。JS 引用 public 文件时用 `import.meta.env.BASE_URL`，
   HTML 用 `%BASE_URL%`，CSS 使用相对引用。自定义构建插件也要保留前缀。
   禁止写死旧端口或站点根目录下的子应用资源。
