@@ -167,7 +167,7 @@ Vite 使用当前环境文件的 `VITE_BASENAME_PATH`。本地开发和 Mock 使
 - React 组件从 `@gz-fronted/gz-pc/hooks` 导入 `useRequest`。
 - 模板在启动阶段默认开启统一 401 处理，并在主题根节点内挂载
   `GzFetchFeedbackProvider`；业务页面不需要重复展示错误或挂载弹窗。
-- 401 确认后默认前往主应用的统一登录页 `/login`。子模板不含独立登录页。若项目自建登录页，
+- 401 确认后默认前往主应用的统一登录页 `/login`。仅在本地独立开发模式（`import.meta.env.DEV` 且非 Garfish 挂载）自动注册开发登录页 `/dev-login` 并将 401 `loginUrl` 指向 `/dev-login`；Garfish 挂载和所有构建产物不包含该页面。若项目生产环境需要自建登录页，
   在 `src/bootstrap/configure-request.ts` 按部署前缀配置 `loginUrl` 或接入宿主的 `onUnauthorized`。
 - `npm run dev` 不加载 Mock；`npm run mock` 和 `npm run mock:host` 在应用渲染前启动 Worker。
 - Mock Key 使用 `/pathname.method`，默认 `status` 为 `200`、`mockTime` 为 `500`。
@@ -220,6 +220,11 @@ src/
 当 `window.__GARFISH__` 不存在时，路由 basename 使用 `import.meta.env.BASE_URL`。
 独立运行从 localStorage 读取 `{{ projectName }}.token` 和 `{{ projectName }}.theme-mode`。
 接入独立登录时，写入和退出清理需使用同一组项目级键，不读取同源其他应用的通用 `token`。
+
+本地独立开发时（`npm run dev` / `npm run dev:host` / `npm run mock` / `npm run mock:host`）可访问
+`/dev-login` 获取开发 Token，接口为 `POST /gztech/oauth2/token`（Vite 开发代理默认转发至
+`http://172.16.31.163:8500`，可通过 `VITE_DEV_AUTH_PROXY_TARGET` 覆盖）。该路由与资源仅在本地
+开发模式启用，Garfish 嵌入和所有构建产物均不打包。
 
 执行 `npm run dev:host` 或 `npm run mock:host` 时，会在同一个 Vite Server 和 React Root 中按需加载
 本地 Framework，为原有业务 Router 增加 Header、可收起 Sidebar 和主题入口。其中

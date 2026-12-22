@@ -3,10 +3,16 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { reactBridge, type PropsInfo } from '@garfish/bridge-react-v18';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
-import type { ComponentType, ReactNode } from 'react';
+import { useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 import { configureRequest } from '@/bootstrap/configure-request';
 import { disableMock, enableMock } from '@/bootstrap/enable-mock';
 import AppThemeProvider from '@/components/AppThemeProvider';
+import {
+  isDevLoginPathname,
+  readStoredToken,
+  resolveDevLoginUrl,
+  shouldEnableDevLogin,
+} from '@/config/dev-login';
 import { shouldUseFramework } from '@/config/framework';
 import { readStoredThemeMode, resolveThemeMode } from '@/config/theme';
 import { routes } from '@/router';
@@ -20,6 +26,7 @@ type AppRouter = ReturnType<typeof createBrowserRouter>;
 
 interface ApplicationRootProps {
   router: AppRouter;
+  basename?: string;
   Framework?: ComponentType<FrameworkProps>;
 }
 
@@ -42,12 +49,19 @@ interface GarfishCustomProps {
 }
 
 const ApplicationRoot: React.FC<ApplicationRootProps> = (props) => {
-  const { router, Framework } = props;
+  const { router, basename = '/', Framework } = props;
+  const pathname = useSyncExternalStore(
+    (onStoreChange) => router.subscribe(onStoreChange),
+    () => router.state.location.pathname,
+    () => router.state.location.pathname,
+  );
+  const isDevLoginRoute = import.meta.env.DEV && isDevLoginPathname(pathname, basename);
+  const showFramework = Boolean(Framework) && !isDevLoginRoute;
   const routerContent = <RouterProvider router={router} />;
 
   return (
-    <AppThemeProvider showDevelopmentThemeSwitcher={!Framework}>
-      {Framework ? (
+    <AppThemeProvider showDevelopmentThemeSwitcher={!showFramework && !isDevLoginRoute}>
+      {showFramework && Framework ? (
         <Framework router={router} routes={routes}>
           {routerContent}
         </Framework>
@@ -58,10 +72,20 @@ const ApplicationRoot: React.FC<ApplicationRootProps> = (props) => {
   );
 };
 
+interface CreateSessionOptions {
+  extraRoutes?: readonly AppRouteObject[];
+  unauthorizedLoginUrl?: string;
+}
+
 // Router 在 React render 之外创建，保证重渲染不增加 history 监听。
-const createSession = (basename: string) => {
-  const cancelRequests = configureRequest();
-  const router = createBrowserRouter(routes, { basename });
+const createSession = (basename: string, options?: CreateSessionOptions) => {
+  const cancelRequests = configureRequest(
+    options?.unauthorizedLoginUrl
+      ? { unauthorizedLoginUrl: options.unauthorizedLoginUrl }
+      : undefined,
+  );
+  const sessionRoutes = options?.extraRoutes?.length ? [...options.extraRoutes, ...routes] : routes;
+  const router = createBrowserRouter(sessionRoutes, { basename });
   let disposed = false;
   return {
     router,
@@ -160,10 +184,20 @@ registerProvider();
 
 const bootstrapStandalone = async (): Promise<void> => {
   useGlobalStore.getState().setGlobalState({
-    token: window.localStorage.getItem('{{ projectName }}.token'),
+    token: readStoredToken(),
   });
   useGlobalStore.getState().setThemeMode(readStoredThemeMode());
-  const session = createSession(import.meta.env.BASE_URL);
+  const devLoginEnabled = shouldEnableDevLogin(import.meta.env.DEV, Boolean(window.__GARFISH__));
+  const extraRoutes: AppRouteObject[] =
+    import.meta.env.DEV && devLoginEnabled
+      ? [(await import('@/router/dev-login-route')).devLoginRoute]
+      : [];
+  const session = createSession(import.meta.env.BASE_URL, {
+    extraRoutes,
+    unauthorizedLoginUrl: devLoginEnabled
+      ? resolveDevLoginUrl(import.meta.env.BASE_URL)
+      : undefined,
+  });
   let root: Root | undefined;
   let resetStyle: HTMLStyleElement | undefined;
   try {
@@ -179,7 +213,13 @@ const bootstrapStandalone = async (): Promise<void> => {
         ? (await import('@/framework')).default
         : undefined;
     root = createRoot(rootElement);
-    root.render(<ApplicationRoot router={session.router} Framework={Framework} />);
+    root.render(
+      <ApplicationRoot
+        basename={import.meta.env.BASE_URL}
+        router={session.router}
+        Framework={Framework}
+      />,
+    );
     import.meta.hot?.dispose(() => {
       root?.unmount();
       resetStyle?.remove();

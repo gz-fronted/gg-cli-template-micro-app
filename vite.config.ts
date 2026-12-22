@@ -18,6 +18,12 @@ export default defineConfig(({ mode }) => {
       port: 3001,
       cors: true,
       origin: 'http://localhost:3001',
+      proxy: {
+        '/gztech': {
+          target: env.VITE_DEV_AUTH_PROXY_TARGET || 'http://172.16.31.163:8500',
+          changeOrigin: true,
+        },
+      },
     },
     // 其他配置...
     plugins: [

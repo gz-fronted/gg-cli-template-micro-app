@@ -8,6 +8,7 @@ interface ImportMetaEnv {
   readonly VITE_APP_TITLE: string;
   readonly VITE_FRAMEWORK?: string;
   readonly VITE_USE_MOCK?: string;
+  readonly VITE_DEV_AUTH_PROXY_TARGET?: string;
 }
 
 interface ImportMeta {
