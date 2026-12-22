@@ -1,0 +1,171 @@
+.loginPage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  padding: 32px 16px;
+  overflow: auto;
+  background-color: var(--gz-color-black);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--gz-galaxy-blue-1) 30%, transparent),
+      color-mix(in srgb, var(--gz-galaxy-blue-1) 30%, transparent)
+    ),
+    var(--dev-login-bg-image);
+  background-repeat: no-repeat, no-repeat;
+  background-position:
+    center center,
+    center bottom;
+  background-size:
+    100% 100%,
+    cover;
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    caret-color: var(--gz-color-text) !important;
+    box-shadow: 0 0 0 1000px var(--gz-color-bg-base) inset !important;
+    transition: background-color 50000s ease-in-out 0s;
+    -webkit-text-fill-color: var(--gz-color-text) !important;
+  }
+}
+
+.pageBrand {
+  position: absolute;
+  top: 48px;
+  left: 48px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.pageBrandLogo {
+  display: block;
+  width: 29px;
+  height: 32px;
+}
+
+.pageBrandText {
+  display: block;
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  max-width: 120px;
+  height: 32px;
+  object-fit: contain;
+  object-position: left center;
+  transition: opacity 0.15s;
+}
+
+.loginShell {
+  display: flex;
+  flex-direction: column;
+  gap: 100px;
+  align-items: center;
+  justify-content: center;
+  width: 380px;
+  max-width: 100%;
+  margin: auto;
+}
+
+.loginCard {
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--gz-color-bg-base);
+  border-radius: 8px;
+
+  [class*='-card-body'] {
+    padding: 64px 40px 40px;
+  }
+
+  .inputField,
+  .inputField:hover,
+  .inputField:focus-within,
+  .inputField[class*='-input-disabled'],
+  .inputField[class*='-input-affix-wrapper-disabled'] {
+    background-color: var(--gz-color-bg-base);
+  }
+}
+
+.gradientBorderRounded {
+  background-image:
+    linear-gradient(var(--gz-color-bg-base), var(--gz-color-bg-base)),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--gz-color-white) 30%, transparent),
+      color-mix(in srgb, var(--gz-galaxy-blue-6) 55%, transparent)
+    );
+  background-clip: padding-box, border-box;
+  background-origin: padding-box, border-box;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+.cardHeader {
+  margin-bottom: 40px;
+  text-align: center;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  color: var(--gz-color-text);
+}
+
+.cardSubtitle {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  color: var(--gz-color-text-description);
+}
+
+.formItem {
+  margin-bottom: 20px;
+}
+
+.passwordItem {
+  margin-bottom: 20px;
+}
+
+.submitItem {
+  margin-top: 40px;
+  margin-bottom: 0;
+}
+
+.submitButton {
+  height: 40px;
+  border-radius: 8px;
+}
+
+@media (width <= 480px) {
+  .pageBrand {
+    top: 24px;
+    left: 24px;
+    gap: 10px;
+  }
+
+  .pageBrandLogo {
+    width: 24px;
+    height: 26px;
+  }
+
+  .pageBrandText {
+    height: 26px;
+  }
+
+  .loginShell {
+    gap: 24px;
+    width: 100%;
+  }
+
+  .loginCard {
+    [class*='-card-body'] {
+      padding: 32px 20px 24px;
+    }
+  }
+}

@@ -23,4 +23,17 @@ describe('configureRequest', () => {
       }),
     );
   });
+
+  it('本地开发模式支持指定 401 登录页地址', () => {
+    configureRequest({ unauthorizedLoginUrl: '/dev-login' });
+
+    expect(configureGzFetch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        unauthorized: {
+          enabled: true,
+          loginUrl: '/dev-login',
+        },
+      }),
+    );
+  });
 });

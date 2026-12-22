@@ -1,3 +1,4 @@
+import devAuthMock from './dev-auth';
 import exampleMock from './example';
 
-export default [exampleMock];
+export default [exampleMock, devAuthMock];
