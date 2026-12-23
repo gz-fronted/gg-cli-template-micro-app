@@ -2,6 +2,12 @@
 
 基于 React 19、TypeScript 5、Vite 8 和 Garfish 的业务微应用模板，可独立运行，也可作为 Garfish 子应用加载。
 
+## 创建同类项目
+
+使用 `gz-cli-front@1.1.0` 或更高版本执行 `gz-cli init demo-app`，选择 `micro-app`。
+内外网均从本机 npm 源获取 `gz-cli-template-micro-app`。如需复现指定版本，可加
+`--template-version 1.0.0`。模板更新只影响新建项目。
+
 ## 技术栈
 
 - React 19
