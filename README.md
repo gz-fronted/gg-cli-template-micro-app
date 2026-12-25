@@ -237,6 +237,9 @@ src/
 `npm run mock:host` 还会通过 `.env.mock` 启用 Mock Worker。`npm run dev`、`npm run mock`、Garfish
 provider 和 production build 不启用 Framework。Sidebar 直接从现有 routes 递归生成，不维护第二份菜单配置。
 
+业务页根节点默认不加外层间距。本地 Framework 在内容区提供四周 `8px` 间距，顶层无壳独立运行时
+由 BasicLayout 补齐。通过 Garfish 或 iframe 嵌入时，请在宿主内容区统一提供这层间距。
+
 ### 主题切换器与颜色变量
 
 `AppThemeProvider` 在独立运行和 Garfish 模式下都会调用 `applyDesignTokenCssVariables`，将业务变量

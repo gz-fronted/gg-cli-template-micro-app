@@ -18,7 +18,10 @@
 
 ## 页面布局
 
-- 模板页面默认 `padding: 8px`，相邻主要模块默认 `gap: 8px`。
+- 壳子与业务页面之间只保留一层 `8px` 间距。本地 Framework 的 Content 提供该间距，
+  Garfish 或 iframe 嵌入时由宿主提供，顶层无壳独立运行时由 BasicLayout 补齐。
+- 业务页面根节点默认 `padding: 0`，不再用外边距补白。相邻主要模块默认 `gap: 8px`，
+  Panel 内部间距按设计稿设置。
 - 根容器使用 `height: 100%`、`min-height: 0` 和纵向 Flex 高度链。
 - 可伸缩区域使用 `flex: 1`、`min-width: 0`、`min-height: 0`。
 - 不使用 `100vh` 或 `calc(100vh - xxx)` 模拟主应用可用高度。
